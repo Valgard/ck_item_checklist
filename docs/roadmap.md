@@ -864,6 +864,11 @@ remaining backlog.
   rather than looked for: the four show a character at 3,2 % discovery, so nearly every
   visible row in them reads `???`.
 
+  **Decided 2026-10-22: retake all seven at one size,** as part of the family-wide
+  screenshot round in the parent repo (`docs/specs/2026-10-22-mod-screenshots-design.md`
+  there). The other three are due anyway: `settings` and `controls` show the `1.2.1.5`
+  menus, and `hud` the German `5,1%`.
+
 - **Iter-50 -- say so when the catalog never bakes. OPEN.** The checklist has no
   signal for the one failure a game update is most likely to cause: a Harmony target
   that no longer exists. The CK 1.3 port found exactly that case before it shipped --
@@ -900,6 +905,31 @@ remaining backlog.
   after playing a local world with a different character; watch `Player.log` for
   `Snapshot applied`, and check which character's ledger file in the mod's config
   directory changes.
+
+  **A player report fits** (Steam Workshop, 2026-10-17): two players on the host's
+  local world, and the joining friend's checklist shows 0 % while the host's is right.
+  That matches the "joined right after launch" outcome above, but it is a fit, not a
+  confirmation -- the report does not say how the friend joined or when the 0 % first
+  appeared. Both were asked on Steam (2026-10-22).
+
+- **Iter-52 -- a switch for the HUD counter alone. OPEN.** Requested on the Steam
+  Workshop page (2026-10-22): turn off the counter in the top-right corner and keep the
+  rest of the mod. Today the only way is the master `Enabled` toggle, and that stops the
+  whole mod -- `ItemChecklistMod.Update` returns early when `ModConfig.Enabled` is off;
+  `counterMode` only chooses what the counter counts. The reply on Steam promised it as
+  a new feature, so that is the public position.
+
+  **Settled.** A setting of its own; `Enabled` keeps its meaning. The gate is the HUD's
+  visibility expression in `unity/ItemChecklist/ui/ItemChecklistHud.cs:62`, the line
+  Iter-47 adds the hide-UI term to, so the two are cheapest done in one pass.
+
+  **To decide.** A toggle of its own (*Show HUD counter*, default on) or a third
+  `counterMode` value *Off* -- one setting fewer, but it mixes *what* with *whether*,
+  and `counterMode` also drives the window footer. Whether the footer keeps its counter
+  while the HUD one is off; the request is about the screen corner only. And
+  player-coordinates-hud's `TopRight` steps need a re-walk with the new setting: that
+  mod measures this counter as a sibling and takes the corner back when it is gone,
+  which its docs record for the counter switched off, not for this setting.
 
 > **Out-of-sequence numbering is intentional.** Iteration numbers are assigned both
 > sequentially-by-merge and topic-reserved, so a DONE iter can sit before lower-numbered
