@@ -235,32 +235,9 @@ namespace ItemChecklist.Possession
                 {
                     if (em.HasComponent<ContainedObjectsBuffer>(e))
                         AddBuffer(em, e, carried, carriedAux);
-                    // The active/summoned pet is a live entity beside its item, which stays in the
-                    // pet slot of the player's ContainedObjectsBuffer (HandlePetSpawnAndDespawnJob removes a pet
-                    // whose slot no longer holds it). AddBuffer has counted that item, so the entity
-                    // counts only when the slot does not show it — counting both made one pet two.
-                    if (em.HasComponent<PetOwnerCD>(e))
-                    {
-                        var owner = em.GetComponentData<PetOwnerCD>(e);
-                        if (
-                            owner.PetEntity != Entity.Null
-                            && em.Exists(owner.PetEntity)
-                            && em.HasComponent<PetCD>(owner.PetEntity)
-                            && em.HasComponent<ObjectDataCD>(owner.PetEntity)
-                            && !IsInPetSlot(em, e, owner)
-                        )
-                        {
-                            var pod = em.GetComponentData<ObjectDataCD>(owner.PetEntity);
-                            var pcd = em.GetComponentData<PetCD>(owner.PetEntity);
-                            int skin = PetSkins.KeyOf(
-                                pod.objectID,
-                                InventoryHandler.TryGetExtraInventoryData<PetSkinCD>(pcd.inventoryAuxDataIndex, out var sd),
-                                sd
-                            );
-                            long pk = DiscoveredState.PackKey((int)pod.objectID, skin);
-                            carriedAux[pk] = (carriedAux.TryGetValue(pk, out var pc) ? pc : 0) + 1;
-                        }
-                    }
+                    // The active pet needs no count of its own: it is a live entity beside its item, and the
+                    // item stays in the pet slot of this buffer (HandlePetSpawnAndDespawnJob removes a pet
+                    // whose slot no longer holds it). Counting both made one pet two.
                     playerPos = new Vector2(pos.x, pos.z);
                     havePlayer = true;
                     continue;
@@ -728,17 +705,6 @@ namespace ItemChecklist.Possession
             return false;
         }
 
-        /// <summary>Whether the player's pet slot holds the item of the summoned pet.</summary>
-        private static bool IsInPetSlot(EntityManager em, Entity player, PetOwnerCD owner)
-        {
-            if (!em.HasComponent<ContainedObjectsBuffer>(player))
-                return false;
-            var inventory = em.GetBuffer<ContainedObjectsBuffer>(player);
-            return owner.SlotIndex >= 0
-                && owner.SlotIndex < inventory.Length
-                && inventory[owner.SlotIndex].objectID == em.GetComponentData<ObjectDataCD>(owner.PetEntity).objectID;
-        }
-
         private static void AddBuffer(EntityManager em, Entity e, Dictionary<int, int> totals, Dictionary<long, int> aux)
         {
             var buf = em.GetBuffer<ContainedObjectsBuffer>(e);
@@ -761,9 +727,15 @@ namespace ItemChecklist.Possession
 
                 // Iter-16.1: a pet item carries its skin in PetSkinCD aux data. Tally
                 // per-(objectId, PetSkins key) so each skin's owned count is separate.
-                if (PugDatabase.HasComponent<PetCD>(item.objectID))
+                // That data is an entity of its own and may reach the client after the item; the
+                // game shows such a slot as empty until then. No skin is counted meanwhile: a
+                // guessed one would stay ticked in the ever-owned collection.
+                if (
+                    PugDatabase.HasComponent<PetCD>(item.objectID)
+                    && InventoryHandler.TryGetExtraInventoryData<PetSkinCD>(item, out var sd)
+                    && PetSkins.TryKeyOf(item.objectID, sd, out int skin)
+                )
                 {
-                    int skin = PetSkins.KeyOf(item.objectID, InventoryHandler.TryGetExtraInventoryData<PetSkinCD>(item, out var sd), sd);
                     long pk = DiscoveredState.PackKey(id, skin);
                     aux[pk] = (aux.TryGetValue(pk, out var pc) ? pc : 0) + 1;
                 }

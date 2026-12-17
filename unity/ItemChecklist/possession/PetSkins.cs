@@ -55,19 +55,23 @@ namespace ItemChecklist.Possession
             return skins;
         }
 
-        /// <summary>The key of the skin a pet wears. Without skin data, or with a skin that is not in the pool (its mod is
-        /// gone), the game draws the pool's first skin (<c>ApplyAnyIconGradientMap</c>), so that is the one counted.</summary>
-        public static int KeyOf(ObjectID pet, bool hasSkin, PetSkinCD skin)
+        /// <summary>The key of the skin a pet wears, or false when that skin is none of the pet's own (its mod is gone).
+        /// <para>The game draws the pool's first skin then. Counting that one would tick it in the ever-owned collection,
+        /// which nothing can undo, for a skin the player may never have had.</para></summary>
+        public static bool TryKeyOf(ObjectID pet, PetSkinCD skin, out int key)
         {
             var skins = Of(pet);
-            if (hasSkin)
+            key = 0;
+            if (skins.Count == 0)
+                return true; // a pet without a skin pool has the one row under key 0
+            foreach (var s in skins)
             {
-                foreach (var s in skins)
-                    if (s.Address == skin.currentSkin)
-                        return s.Key;
+                if (s.Address != skin.currentSkin)
+                    continue;
+                key = s.Key;
+                return true;
             }
-            var pool = PugDatabase.GetBuffer<PetSkinPoolBuffer>(pet);
-            return pool.IsCreated && pool.Length > 0 ? KeyFor(pet, pool[0].skinID) : 0;
+            return false;
         }
 
         /// <summary>The gradient that recolours the pet's icon for this skin.</summary>

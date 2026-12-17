@@ -25,6 +25,7 @@ all, so the checklist, its hotkey and the HUD counter were simply missing.
 
 - **The pet that follows you counts once.** It was counted twice, once as the
   item in your pet slot and once as the animal beside you.
+- A pet whose skin the game has not loaded yet is no longer ticked as Skin 1.
 
 ## [1.5.0] - 2026-09-27
 

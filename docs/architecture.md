@@ -1552,25 +1552,35 @@ gap was per-skin tracking, not the bake.
 CK force-zeroes pet discovery to variation 0 (`SaveManager.SetObjectAsDiscovered`
 zeroes `variation` for `PetCD` objects), so CK records a pet only at
 `(objectID, 0)` and tracks **no per-skin discovery**. The skin is orthogonal aux
-data: `PetSkinCD.skinIndex`, an `[InventoryAuxDataComponent]` in the world-global
-`InventoryAuxDataSystem`, assigned randomly on hatch (`rng.NextInt(maxSkins)`).
+data: `PetSkinCD.currentSkin`, an `[InventoryAuxDataComponent]` in the world-global
+`InventoryAuxDataSystem`, assigned randomly on hatch from the pet's skin pool.
+Since CK 1.3.1 it is the address of a `GradientMapDataBlock`; before, an index.
 All skins of a pet share one ObjectID and render as gradient recolors of the one
-base icon. The real skin count is
-`Manager.ui.petInfosTable.GetPetSkinInfo(id).skins.Count` (more reliable than
-`PetCD.maxSkins`). CK ships no native skin-collection system → the feature is
-mod-owned.
+base icon. The pool is the pet's `PetSkinPoolBuffer`, which mods may extend.
+CK ships no native skin-collection system → the feature is mod-owned.
 
-Reading `skinIndex` is **sandbox-safe**:
+The catalogue and the store key a skin by an int, which `PetSkins` derives from
+the address: a vanilla skin keeps its index from before 1.3.1, taken from the
+mapping the game ships for its own save upgrade
+(`PetSkinIndexToDataBlockMapping`), so old collections stay valid without a
+migration. Any other skin gets a negative hash of its address, because its place
+in the pool moves when a mod comes or goes.
+
+Reading the skin is **sandbox-safe**:
 `InventoryHandler.TryGetExtraInventoryData<PetSkinCD>` covers carried and
-in-chest pets; the active summoned pet is reached via the player's
-`PetOwnerCD.PetEntity` → `PetCD.inventoryAuxDataIndex` → the same lookup (fixing
-the Iter-20-deferred active-pet undercount, since a summoned pet is a live entity
-outside the possession scan's `ContainedObjectsBuffer`).
+in-chest pets, the active pet included: its item stays in the pet slot of the
+player's `ContainedObjectsBuffer` while the pet is out, and the game removes a pet
+whose slot no longer holds it. Through 1.5.0 the scan also counted the pet's
+entity, so one active pet showed as two.
+
+The skin data is an entity of its own and can reach the client after the item. The
+scan counts no skin until it is there, and none that is not in the pet's pool: the
+collection is an ever-owned set, so a guessed skin would stay ticked for good.
 
 ### Catalog keying — Bake Loop 3
 
-`ItemCatalog.Bake` Loop 3 emits one `Entry` per `(petObjectID, skinIndex)`, with
-`skinIndex` stored in the entry's **`Variation`** slot and `IsPetSkin: true`. The
+`ItemCatalog.Bake` Loop 3 emits one `Entry` per `(petObjectID, skin key)`, with
+the key stored in the entry's **`Variation`** slot and `IsPetSkin: true`. The
 per-skin names are unique, so these rows bypass Loop 1's name-conflict pass. (See
 the four-loop overview in § ItemCatalog Four-Loop Bake — Loop 3 is the pet axis.)
 

@@ -452,7 +452,8 @@ unity/ItemChecklist/
     PossessionIncidentStore.cs    durable, ungated data-loss reporting: load-failed / ledger-discarded / shrink (Iter-43)
     PossessionView.cs             immutable per-refresh snapshot (Count(objectId))
     PossessionClassifier.cs       type/ID predicates (PlaceablePrefab, locked chests, boss statues, IsWorldNature (Iter-28), IsWorkbench (Iter-31))
-    PetCollection.cs              persistent ever-owned per-(objectID,skinIndex) ledger (Iter-16.1)
+    PetCollection.cs              persistent ever-owned per-(objectID,skin key) ledger (Iter-16.1)
+    PetSkins.cs                   a pet's skins and the stable int key of each (1.6.0)
     PetCollectionStore.cs         per-GUID persistence — petskins-<guid>.txt (Iter-16.1)
   Localization/
     Generated/                    build-generated .asset TextDataBlocks (gitignored)
