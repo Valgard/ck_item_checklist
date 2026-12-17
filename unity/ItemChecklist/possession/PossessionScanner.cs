@@ -250,7 +250,11 @@ namespace ItemChecklist.Possession
                         {
                             var pod = em.GetComponentData<ObjectDataCD>(owner.PetEntity);
                             var pcd = em.GetComponentData<PetCD>(owner.PetEntity);
-                            int skin = InventoryHandler.TryGetExtraInventoryData<PetSkinCD>(pcd.inventoryAuxDataIndex, out var sd) ? sd.skinIndex : 0;
+                            int skin = PetSkins.KeyOf(
+                                pod.objectID,
+                                InventoryHandler.TryGetExtraInventoryData<PetSkinCD>(pcd.inventoryAuxDataIndex, out var sd),
+                                sd
+                            );
                             long pk = DiscoveredState.PackKey((int)pod.objectID, skin);
                             carriedAux[pk] = (carriedAux.TryGetValue(pk, out var pc) ? pc : 0) + 1;
                         }
@@ -743,10 +747,10 @@ namespace ItemChecklist.Possession
                 }
 
                 // Iter-16.1: a pet item carries its skin in PetSkinCD aux data. Tally
-                // per-(objectId, skinIndex) so each skin's owned count is separate.
+                // per-(objectId, PetSkins key) so each skin's owned count is separate.
                 if (PugDatabase.HasComponent<PetCD>(item.objectID))
                 {
-                    int skin = InventoryHandler.TryGetExtraInventoryData<PetSkinCD>(item, out var sd) ? sd.skinIndex : 0;
+                    int skin = PetSkins.KeyOf(item.objectID, InventoryHandler.TryGetExtraInventoryData<PetSkinCD>(item, out var sd), sd);
                     long pk = DiscoveredState.PackKey(id, skin);
                     aux[pk] = (aux.TryGetValue(pk, out var pc) ? pc : 0) + 1;
                 }

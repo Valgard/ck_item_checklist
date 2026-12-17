@@ -104,6 +104,7 @@
     "Pug.ECS.Components.dll",
     "Pug.ECS.ConditionExtensions.dll",
     "Pug.ECS.Conversion.dll",
+    "Pug.ECS.States.Components.dll",
     "Pug.ECS.Extensions.dll",
     "Pug.ECS.Hybrid.dll",
     "Pug.ECS.Serialization.dll",

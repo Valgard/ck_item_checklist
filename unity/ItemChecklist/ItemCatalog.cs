@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ItemChecklist.Possession;
 using PugMod;
 using Unity.Mathematics;
 using UnityEngine;
@@ -485,8 +486,8 @@ namespace ItemChecklist
 
                 // ─── Loop 3: per-skin pet entries (Iter-16.1) ──────────────────
                 // Pets always live at variation 0 in CK; the skin is separate aux
-                // data (PetSkinCD.skinIndex). Emit one row per skin, keyed
-                // (objectID, skinIndex) via the entry's Variation slot. Names are
+                // data (PetSkinCD.currentSkin). Emit one row per skin, keyed
+                // (objectID, PetSkins key) via the entry's Variation slot. Names are
                 // unique per skin so they bypass the conflict pass above. Level/Value
                 // are em-dashed for pets: LevelCD.level (7/10/16) is a prefab tier
                 // field, NOT the pet's trainable per-instance gameplay level (1 in a
@@ -508,21 +509,18 @@ namespace ItemChecklist
                     if (string.IsNullOrEmpty(petLoc))
                         petLoc = PascalCaseSplitter.Split(od.objectID.ToString());
 
-                    var skinInfo = (Manager.ui != null && Manager.ui.petInfosTable != null) ? Manager.ui.petInfosTable.GetPetSkinInfo(od.objectID) : null;
-                    int skinCount =
-                        (skinInfo != null && skinInfo.skins != null && skinInfo.skins.Count > 0)
-                            ? skinInfo.skins.Count
-                            : (PugDatabase.TryGetComponent<PetCD>(od, out var pcd) ? Math.Max(1, pcd.maxSkins) : 1);
+                    // A pet without a skin pool still gets its one row, under key 0.
+                    var skins = PetSkins.Of(od.objectID);
 
                     var petIcon = petInfo.smallIcon != null ? petInfo.smallIcon : petInfo.icon;
                     string petMod = ResolveModOrigin(od, modIdToName);
-                    for (int skin = 0; skin < skinCount; skin++)
+                    for (int skin = 0; skin < Math.Max(1, skins.Count); skin++)
                     {
                         string skinName = $"{petLoc} {Loc.F("ItemChecklist-General/SkinSuffix", skin + 1)}";
                         petEntries.Add(
                             new Entry(
                                 (int)od.objectID,
-                                skin,
+                                skins.Count > 0 ? skins[skin].Key : 0,
                                 skinName,
                                 petIcon,
                                 petMod,

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ItemChecklist.Possession;
 using UnityEngine;
 
 namespace ItemChecklist.UI
@@ -49,24 +50,15 @@ namespace ItemChecklist.UI
             return s_shader;
         }
 
-        public static void Apply(SpriteRenderer icon, int petObjectId, int skinIndex, Sprite baseSprite)
+        public static void Apply(SpriteRenderer icon, int petObjectId, int skinKey, Sprite baseSprite)
         {
             if (icon == null)
                 return;
             icon.sprite = baseSprite;
             icon.color = Color.white;
 
-            var table = Manager.ui != null ? Manager.ui.petInfosTable : null;
-            var info = table != null ? table.GetPetSkinInfo((ObjectID)petObjectId) : null;
-            if (info == null || info.skins == null || skinIndex < 0 || skinIndex >= info.skins.Count)
-            {
-                Disable(icon);
-                return;
-            }
-
-            var grad = info.skins[skinIndex].primaryGradientMap;
             var shader = GradShader();
-            if (grad == null || !grad.hasData || shader == null)
+            if (!PetSkins.TryGetGradient((ObjectID)petObjectId, skinKey, out var grad) || grad == null || !grad.hasData || shader == null)
             {
                 Disable(icon);
                 return;
