@@ -235,9 +235,10 @@ namespace ItemChecklist.Possession
                 {
                     if (em.HasComponent<ContainedObjectsBuffer>(e))
                         AddBuffer(em, e, carried, carriedAux);
-                    // Iter-16.1: the active/summoned pet is a live entity, NOT in the
-                    // player's ContainedObjectsBuffer — count it explicitly so it isn't
-                    // undercounted (the Iter-20-deferred Terrier 7-vs-8 bug).
+                    // The active/summoned pet is a live entity beside its item, which stays in the
+                    // pet slot of the player's ContainedObjectsBuffer (HandlePetSpawnAndDespawnJob removes a pet
+                    // whose slot no longer holds it). AddBuffer has counted that item, so the entity
+                    // counts only when the slot does not show it — counting both made one pet two.
                     if (em.HasComponent<PetOwnerCD>(e))
                     {
                         var owner = em.GetComponentData<PetOwnerCD>(e);
@@ -246,6 +247,7 @@ namespace ItemChecklist.Possession
                             && em.Exists(owner.PetEntity)
                             && em.HasComponent<PetCD>(owner.PetEntity)
                             && em.HasComponent<ObjectDataCD>(owner.PetEntity)
+                            && !IsInPetSlot(em, e, owner)
                         )
                         {
                             var pod = em.GetComponentData<ObjectDataCD>(owner.PetEntity);
@@ -724,6 +726,17 @@ namespace ItemChecklist.Possession
                     return true;
             }
             return false;
+        }
+
+        /// <summary>Whether the player's pet slot holds the item of the summoned pet.</summary>
+        private static bool IsInPetSlot(EntityManager em, Entity player, PetOwnerCD owner)
+        {
+            if (!em.HasComponent<ContainedObjectsBuffer>(player))
+                return false;
+            var inventory = em.GetBuffer<ContainedObjectsBuffer>(player);
+            return owner.SlotIndex >= 0
+                && owner.SlotIndex < inventory.Length
+                && inventory[owner.SlotIndex].objectID == em.GetComponentData<ObjectDataCD>(owner.PetEntity).objectID;
         }
 
         private static void AddBuffer(EntityManager em, Entity e, Dictionary<int, int> totals, Dictionary<long, int> aux)
