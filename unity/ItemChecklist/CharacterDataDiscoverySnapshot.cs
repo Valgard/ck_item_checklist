@@ -26,16 +26,19 @@ namespace ItemChecklist
     /// <c>playerName</c> from <c>CharacterCustomization</c> — vulnerable
     /// to same-name collisions on multi-char saves ("last deserialized
     /// 'Hans' wins"). Subsequent migration to <c>characterGuid</c>
-    /// removes the collision risk. Earlier attempts to use sandbox-banned
-    /// alternatives all failed: <c>PlayerController.characterGuid</c>
-    /// does not exist, <c>Manager.saves.GetCharacterGuid()</c> is
-    /// instance-access-banned, <c>HarmonyLib.Traverse</c> on the private
-    /// <c>characterData[]</c> field gives 1 type + 3 member illegal refs,
-    /// and <c>EntityManager.HasComponent&lt;CharacterGuidCD&gt;</c> gives
-    /// 1 namespace + 1 type + 1 member illegal refs (all verified live
-    /// 2026-05-24). The breakthrough was reading
-    /// <c>__instance.characterGuid</c> directly off the patched-instance
-    /// — a plain field access that is sandbox-safe.</para>
+    /// removes the collision risk. Of the alternatives tried before that,
+    /// two do not work: <c>PlayerController.characterGuid</c> does not
+    /// exist, and <c>HarmonyLib.Traverse</c> on the private
+    /// <c>characterData[]</c> field is on the sandbox's type deny list. Two
+    /// more were written off as sandbox-banned on 2026-05-24 and are not:
+    /// <c>Manager.saves.GetCharacterGuid()</c> passes verification (the
+    /// sandboxed ItemBrowser calls it), and
+    /// <c>EntityManager.HasComponent&lt;CharacterGuidCD&gt;</c> plus
+    /// <c>GetComponentData</c> passed isolated probes on 2026-09-03 — the
+    /// illegal references counted in May were misattributed to it (see the
+    /// parent handbook, docs/ck/harmony-and-ecs.md). What this class does
+    /// instead is read <c>__instance.characterGuid</c> directly off the
+    /// patched instance — a plain field access.</para>
     /// </summary>
     [HarmonyPatch(typeof(CharacterData), nameof(CharacterData.OnAfterDeserialize))]
     internal static class CharacterDataDiscoverySnapshot
