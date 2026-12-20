@@ -252,14 +252,17 @@ GameObjects recycled as the user scrolls, so the GameObject count is bounded
 by the *visible* window, not the catalog size. Open latency dropped from
 ~905 ms to ~0–7 ms.
 
-**Why hand-built — CK ships no recycler template.** `CookBookUI` (CK's own
-cooked-food browser) is **not** a viewport recycler: it builds a *fixed* pool
-of `MAX_ROWS × MAX_COLUMNS` slots (50×5 = 250) once and breaks at
-`num >= itemSlots.Count`, so entries past slot 250 are simply never shown. It
-scrolls by translating the whole pool under the clip mask, recycling nothing.
-That is fine for ≤250 recipes but unusable for ~11,119 entries. No CK class
-recycles rows by index, so ItemChecklist implements its own on top of the
-`IScrollable` contract.
+**Why hand-built — the obvious template is no recycler.** `CookBookUI` (CK's own
+cooked-food browser) is **not** a viewport recycler: it builds a *fixed* pool of
+`MAX_ROWS × MAX_COLUMNS` slots (50×5 = 250) once and breaks at `num >=
+itemSlots.Count`, so entries past slot 250 are simply never shown. It scrolls by
+translating the whole pool under the clip mask, recycling nothing. That is fine
+for ≤250 recipes but unusable for ~11,119 entries. ItemChecklist therefore
+implements its own on top of the `IScrollable` contract. CK does ship a
+recycler, which was not known when this was built: `CraftingSelectorUI`
+(`UpdateList`) rebinds and repositions a fixed pool from the scroll position.
+Its code is tied to item slots, so it is a technique to compare against, not a
+base class.
 
 ### Pool model
 
@@ -982,12 +985,17 @@ suffices.
 **Orthographic UI-camera cursor read — one mechanic, two problems.**
 `Manager.camera.uiCamera.ScreenToWorldPoint(Input.mousePosition)` gives the
 cursor in world space; the uiCamera is orthographic, so world X/Y are
-z-independent (no z calibration). Comparing against the panel's world rect
-(`popupPanel.position ± panel.size/2`) yields "cursor over popup," which serves
-BOTH **click-outside-to-close** (gap-A — the old `LateUpdate` closed on any
-mouse-down, so an inside click on a checkbox / section header / handle wrongly
-closed the popup) AND **wheel-ownership** (scroll only when the cursor is over
-the popup). `Manager.camera` is sandbox-safe (verified in-game).
+z-independent (no z calibration). **Known limit:** it ignores the letterboxing
+and integer scaling CK takes out of its own pointer, so the reading drifts away
+from the screen's centre in a window that is not 16:9.
+`Manager.ui.mouse.pointer.transform.position` is the corrected value; the three
+call sites (`PopupWidget`, `ItemChecklistContent`) still use the camera (read
+from the source, not seen as a fault in game). Comparing against the panel's
+world rect (`popupPanel.position ± panel.size/2`) yields "cursor over popup,"
+which serves BOTH **click-outside-to-close** (gap-A — the old `LateUpdate`
+closed on any mouse-down, so an inside click on a checkbox / section header /
+handle wrongly closed the popup) AND **wheel-ownership** (scroll only when the
+cursor is over the popup). `Manager.camera` is sandbox-safe (verified in-game).
 
 **Wheel-ownership — Harmony prefix on `UIScrollWindow.UpdateScroll` (gap-F).** CK's
 `UIScrollWindow.UpdateScroll` (from its `LateUpdate`) reads the wheel via
@@ -1507,11 +1515,13 @@ throwaway spike confirmed that an Awake-skipped helper returns title + descripti
 prefab instantiation of the helper is needed (a coin gave title+desc with no
 stats; a Copper Sword gave `statLines = 2`).
 
-### Tooltip is cursor-anchored, not element-anchored
+### The tooltip's place does not depend on the element
 
-`UIMouse` positions the tooltip relative to the `pointer` transform (~357077),
-so the selected element's own transform position is irrelevant — the off-screen
-proxy nature of the shared `TooltipSlot` does not matter.
+The selected element decides where the tooltip goes, through
+`GetHoverWindowAlignment()`. The rows do not override it, so they get the
+default, `BOTTOM_RIGHT_OF_SCREEN`: a fixed place. Neither the row's position nor
+that of the shared, off-screen `TooltipSlot` enters into it. The slot only
+computes the texts; what is selected is the row under the pointer.
 
 ### Spoiler model (mechanism)
 
