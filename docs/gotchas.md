@@ -1670,17 +1670,17 @@ a write that failed.
 
 ### Validate an inference against the actual savegame/ledger, not your own reasoning
 
-The possession ledger on disk (`possession-<guid>.txt`, ASCII `x,z|id:count` per
-container) is a **first-class diagnostic data source** — parse it; do not reason
-about what it "should" contain. Twice during Iter-31 an "those OreBoulders are
-inside the 48-tile base radius" inference was asserted from memory and was
-**wrong** — parsing the ledger proved the entries sat **337–693 tiles** from the
-Core base (remote world content the player had merely explored past: Sunken-Sea
-coral/jellyfish, abandoned-camp furniture, a vault's farm seeds, and loot inside
-world chests never opened). The on-disk file beats the inference every time the
-two can both be reached; let it redirect the fix (here: from "blacklist those
-boulders" to "the anchor model itself is wrong"). (Memory:
-`feedback_validate_against_savegame`.)
+The possession ledger on disk (`possession-<guid>.txt`, ASCII, since v4
+`x,z|stored|aux|placed` per tile) is a **first-class diagnostic data source** —
+parse it; do not reason about what it "should" contain. Twice during Iter-31 an
+"those OreBoulders are inside the 48-tile base radius" inference was asserted
+from memory and was **wrong** — parsing the ledger proved the entries sat
+**337–693 tiles** from the Core base (remote world content the player had merely
+explored past: Sunken-Sea coral/jellyfish, abandoned-camp furniture, a vault's
+farm seeds, and loot inside world chests never opened). The on-disk file beats
+the inference every time the two can both be reached; let it redirect the fix
+(here: from "blacklist those boulders" to "the anchor model itself is wrong").
+(Memory: `feedback_validate_against_savegame`.)
 
 ### "GarbageCollector disposing of ComputeBuffer" is usually a SHUTDOWN artifact — check WHERE it fires
 
