@@ -500,19 +500,38 @@ the Level sort produces identical values for the whole catalog.
 from rarity + crafting ingredients"**. It does **not** mean unsellable. Items
 with `sellValue == -1` have a real sell price — it just needs to be derived.
 
-Truly unsellable items are identified by the presence of the
-`CantBeSoldAuthoring` component OR by `rarity == Legendary`; their computed
-value is 0.
+Truly unsellable items are identified by the presence of the `CantBeSoldCD`
+component OR by `rarity == Legendary`; their computed value is 0.
 
-The correct logic (ported from ItemBrowser `ObjectUtility.GetValue`, sell
-mode):
-1. `HasComponent<CantBeSoldAuthoring>` OR `rarity == Legendary` → 0.
+The correct logic is CK's own `InventoryUtility.GetCoinValue`. Compare against
+that, not against ItemBrowser's `ObjectUtility.GetValue`, where our port came
+from: it still asks for `CantBeSoldAuthoring` (next section).
+1. `HasComponent<CantBeSoldCD>` OR `rarity == Legendary` → 0.
 2. `sellValue >= 0` → use directly.
 3. `sellValue < 0` → auto-compute: rarity base (`GetRaritySellValue`) + crafting
    ingredients + cooked-food ingredient recursion + objectID-seeded ±10 % jitter.
 
 Symptom of treating `sellValue == -1` as unsellable: the majority of items
 show `—` for value and sort as if worth 0.
+
+### `PugDatabase.HasComponent` is always false for an `*Authoring` type (Iter-54)
+
+`PugDatabase.HasComponent<T>` has no constraint on `T` and reads the converted
+prefab **entity** (`world.EntityManager.HasComponent<T>`). A converter puts the
+`*CD` component there and never the authoring one, so
+`HasComponent<CantBeSoldAuthoring>(od)` compiles, throws nothing and returns
+false for every object. `TryGetComponent<T>` is safe by accident: it requires an
+unmanaged `IComponentData`, which no authoring component is.
+
+The Value column carried two such checks from Iter-10 to 1.6.0, copied from
+ItemBrowser.
+
+### A Harmony patch on one of this mod's own classes disables all its patches (Iter-54)
+
+The loader refuses a patch whose target is not a game or Unity type, and then
+applies none of the mod's patches. The log says `Trying to patch type … from
+unknown assembly` and `mod ItemChecklist: patching failed`; in the game the
+checklist opens empty with `0 / 0`. Call your own code directly instead.
 
 ## Prefab / Editor (Iter-10)
 

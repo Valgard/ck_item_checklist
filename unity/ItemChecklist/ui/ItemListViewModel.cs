@@ -212,9 +212,8 @@ namespace ItemChecklist.UI
                     c = a.Level.CompareTo(b.Level);
                     break;
                 case SortMode.Value:
-                    // Raw sellValue: -1 (unsellable) sorts below 0 and positive
-                    // values — unsellable items cluster at the low end (first
-                    // ascending, last descending). Unsellable is NOT value 0.
+                    // SellValue 0 = unsellable, so those items cluster at the
+                    // low end (first ascending, last descending).
                     c = a.SellValue.CompareTo(b.SellValue);
                     break;
                 default: // SortMode.Name

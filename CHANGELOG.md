@@ -5,6 +5,17 @@ loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), witho
 what shipped per release, not every commit. The topmost `## [x.y.z]` entry is
 the current published version.
 
+## [Unreleased]
+
+### Fixed
+
+- **Cooked dishes show their real sell value.** Almost every dish was listed
+  with a flat value for its rarity; the list now adds up the value of its two
+  ingredients, as the game does when you sell it. Sorting by value changes
+  accordingly.
+- Ancient Coins, Pumpkin Coins and Lucky Coins no longer show a value. They
+  cannot be sold.
+
 ## [1.6.0] - 2026-12-17
 
 Works with Core Keeper 1.3.1. That update had stopped the mod from loading at

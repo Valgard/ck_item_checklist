@@ -737,16 +737,25 @@ ItemBrowser's `ObjectUtility.GetBaseLevel` also goes through `LevelCD`). 0
 means "no level data"; rows with Level 0 display `—` and cluster at the low
 end of a level sort.
 
-**Value** — `Entry.SellValue` is baked via `ItemCatalog.ComputeSellValue`, a
-faithful port of ItemBrowser's `ObjectUtility.GetValue` (sell mode):
+**Value** — `Entry.SellValue` is baked via `ItemCatalog.ComputeSellValue`, CK's
+`InventoryUtility.GetCoinValue` (sell price of one unit) by way of ItemBrowser's
+`ObjectUtility.GetValue`:
 
-- `CantBeSoldAuthoring` component present OR `rarity == Legendary` → 0
-  (unsellable; renders `—`).
+- `CantBeSoldCD` component present OR `rarity == Legendary` → 0
+  (unsellable; renders `—`). Cooked food is told apart by `CookedFoodCD`. Both
+  checks asked for the `*Authoring` type until Iter-54 and never fired — see
+  `docs/gotchas.md § PugDatabase.HasComponent is always false for an *Authoring
+  type`.
 - `info.sellValue >= 0` → use the explicit value directly.
 - `info.sellValue < 0` → **auto-compute** from rarity base (`GetRaritySellValue`)
   + crafting ingredients (+ cooked-food ingredient recursion) + a deterministic
   `objectID`-seeded ±10 % jitter. `sellValue == -1` is CK's "auto-compute"
   sentinel — it does **not** mean unsellable.
+
+CK adds an upgrade-cost term for gear whose `variation` is above 0. The port
+leaves it out: a row stands for the un-upgraded item, whose variation is 0 for
+every upgradeable object in the game (all 527 prefabs tagged `CanBeUpgraded` in
+the 1.3.1.3 assets), so the term would always add nothing.
 
 `Entry.SellValue` is always ≥ 0 after bake (0 = unsellable; > 0 = computed
 coin value). The `—` display guard in `ItemRow.Bind` is `sellValue > 0`.

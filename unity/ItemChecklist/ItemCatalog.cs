@@ -956,14 +956,19 @@ namespace ItemChecklist
             }
         }
 
-        // Faithful port of ItemBrowser ObjectUtility.GetValue (sell mode) +
-        // GetRaritySellValue. Returns 0 for unsellable items (None /
-        // CantBeSoldAuthoring / Legendary) — the row renders 0 as "—".
+        // CK's InventoryUtility.GetCoinValue (sell price of one unit), by way of
+        // ItemBrowser's ObjectUtility.GetValue. Returns 0 for unsellable items (None /
+        // CantBeSoldCD / Legendary) — the row renders 0 as "—".
         // sellValue < 0 is CK's "auto-compute" marker, NOT "unsellable":
         // derive from rarity + crafting ingredients (+ cooked-food recursion).
+        // Ask HasComponent for the *CD types, never the *Authoring ones: it reads the
+        // converted entity, which carries no authoring component, so an authoring type
+        // compiles and is always false.
+        // CK's upgrade-cost term is left out on purpose: it needs variation > 0, and a
+        // catalog row of upgradeable gear is always the variation-0 item.
         private static int ComputeSellValue(ObjectDataCD od, ObjectInfo info)
         {
-            if (info == null || PugDatabase.HasComponent<CantBeSoldAuthoring>(od) || info.rarity == Rarity.Legendary)
+            if (info == null || PugDatabase.HasComponent<CantBeSoldCD>(od) || info.rarity == Rarity.Legendary)
                 return 0;
 
             int sellValue = info.sellValue;
@@ -971,7 +976,7 @@ namespace ItemChecklist
             {
                 sellValue = GetRaritySellValue(info.rarity);
 
-                if (PugDatabase.HasComponent<CookedFoodAuthoring>(od))
+                if (PugDatabase.HasComponent<CookedFoodCD>(od))
                 {
                     var primary = CookedFoodCD.GetPrimaryIngredientFromVariation(od.variation);
                     var secondary = CookedFoodCD.GetSecondaryIngredientFromVariation(od.variation);

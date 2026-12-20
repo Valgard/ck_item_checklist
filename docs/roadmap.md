@@ -890,6 +890,12 @@ remaining backlog.
   catalog bakes in about 0.4 s here, but a slow machine's first world load is not
   measured.
 
+  **Seen once, on 1.3.1.3 (2026-12-20).** A test build for Iter-54 patched one of
+  this mod's own classes, which the loader does not allow. It then applied none of
+  the mod's patches: the log said `mod ItemChecklist: patching failed`, the window
+  opened with no rows and `0 / 0`, and nothing told the player why. The cause was
+  different (a refused target, not a vanished one); the result was the one above.
+
 - **Iter-51 -- active character never resolved when joining a remote or dedicated
   server. OPEN, suspected, needs a play test.** Derived from the 1.3.0.5 decompile, not
   observed. `SaveManagerActiveSelectHook.ActiveGuid` is set by the first
@@ -930,6 +936,12 @@ remaining backlog.
   player-coordinates-hud's `TopRight` steps need a re-walk with the new setting: that
   mod measures this counter as a sibling and takes the corner back when it is gone,
   which its docs record for the counter switched off, not for this setting.
+
+- **Iter-54 -- the Value column was wrong for cooked food. DONE** (2026-12-20, see
+  `docs/iteration-history.md`). Two checks in `ComputeSellValue` asked
+  `PugDatabase.HasComponent` for `*Authoring` types and were never true. 6020 of 8456
+  rows (all but pet skins and cattle) differed from the game's own sell price; with the `*CD` types
+  none does.
 
 > **Out-of-sequence numbering is intentional.** Iteration numbers are assigned both
 > sequentially-by-merge and topic-reserved, so a DONE iter can sit before lower-numbered

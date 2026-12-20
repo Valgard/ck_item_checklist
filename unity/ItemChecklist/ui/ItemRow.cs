@@ -168,7 +168,7 @@ namespace ItemChecklist.UI
             }
 
             // Iter-10: Level + Value columns. Undiscovered = "—"/"—" (no spoiler).
-            // Level 0 and unsellable (sellValue < 0) render "—".
+            // Level 0 and unsellable (sellValue 0) render "—".
             const string Dash = "—";
             if (levelText != null)
                 levelText.Render(showDetails && level > 0 ? ItemChecklist.Loc.F("ItemChecklist-General/Level", level) : Dash);

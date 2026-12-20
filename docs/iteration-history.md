@@ -2512,3 +2512,38 @@ Complete Tiny Font (modId 6302514), so subscribers receive the font automaticall
 server was reconciled with `server.sh relink`, which added the font mod's link — required because
 the server loads ItemChecklist too, and a missing dependency there would drop it server-side and
 surface as a version mismatch on join.
+
+**Iter-54 (the Value column, checked against the game's own price function) — DONE
+(2026-12-20, branch `iter-54`).**
+
+**What was wrong.** `ItemCatalog.ComputeSellValue`, ported from ItemBrowser in Iter-10,
+asked `PugDatabase.HasComponent<CantBeSoldAuthoring>` and
+`HasComponent<CookedFoodAuthoring>`. That method reads the converted prefab entity,
+which never carries an authoring component, so both were false for every object from
+Iter-10 to 1.6.0. Cooked dishes therefore skipped the ingredient sum and kept the flat
+rarity base, and the three sellable-looking currencies — Ancient Coin, Pumpkin Coin,
+Lucky Coin (`ChineseCoin`) — showed a value of 1 instead of `—`. Iter-10's entry above
+still names `CantBeSoldAuthoring` as the test; the component to ask for is
+`CantBeSoldCD`. Iter-39 rejected a `HasComponent<CookedFoodAuthoring>` gate as
+tautological; it would have been false for every dish.
+
+**How it was found.** Not by looking for it. The report that started this iteration said the
+column undervalues *upgraded* gear, because the port lacks CK's upgrade-cost term. That term
+needs `variation > 0`, and all 527 prefabs tagged `CanBeUpgraded` in the 1.3.1.3 assets are
+authored at variation 0, so it adds nothing to any catalog row. It stays out, and the comment
+says why. Checking the rest of the formula turned up the two dead checks, and a gallery
+screenshot in `sources/` had shown the wrong `1` next to Ancient Coin all along.
+
+**Verified in-game (1.3.1.3, fake-ID 9999997).** A throwaway probe compared every row
+except pet skins and cattle, which show no value by design, with
+`InventoryUtility.GetCoinValue` right after the bake:
+
+| Formula | Rows compared | Wrong, cooked | Wrong, other |
+|---|---|---|---|
+| 1.6.0 | 8456 (6320 cooked) | 6017 | 3 |
+| Iter-54 | 8456 (6320 cooked) | 0 | 0 |
+
+**A probe may not patch this mod's own classes.** The first probe was a Harmony postfix on
+`ItemCatalog.Bake`. The loader refuses a patch whose target is not a game or Unity type and
+then applies none of the mod's patches, so the checklist came up empty (see Iter-50 in
+`docs/roadmap.md`). Call such a probe directly instead.
